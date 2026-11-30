@@ -81,7 +81,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, configuracion.timeoutMs || 12000);
 
   try {
-    const url = configuracion.baseURL.replace(/\/+$/, '') + '/providers';
+    const base = configuracion.baseURL.replace(/\/+$/, '');
+    const url = base.endsWith('/api') ? base + '/providers' : base + '/api/providers';
 
     const respuesta = await fetch(url, {
       method: 'GET',
