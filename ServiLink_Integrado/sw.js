@@ -1,4 +1,4 @@
-const CACHE_NAME = 'servilink-pwa-v2';
+const CACHE_NAME = 'servilink-pwa-v3';
 
 const ARCHIVOS_ESTATICOS = [
   './',
