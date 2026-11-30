@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     const base = configuracion.baseURL.replace(/\/+$/, '');
-    const url = base.endsWith('/api') ? base + '/providers' : base + '/api/providers';
+    const url = base.endsWith('/api') ? base + '/providers' : base + '/api/providers/api';
 
     const respuesta = await fetch(url, {
       method: 'GET',
