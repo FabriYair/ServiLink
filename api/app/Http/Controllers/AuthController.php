@@ -136,7 +136,7 @@ class AuthController extends Controller
             'role' => $rolPrincipal,
             'available_roles' => $rolesPermitidos,
             'channel' => $canal,
-            'debug_code' => app()->environment('local') ? $codigo : null,
+            'debug_code' => (app()->environment('local') || config('servilink.expose_otp')) ? $codigo : null,
         ]);
     }
 
@@ -263,7 +263,7 @@ class AuthController extends Controller
         // En local devolvemos el código para poder probar sin proveedor.
         return response()->json([
             'message' => 'Código enviado.',
-            'debug_code' => app()->environment('local') ? $code : null,
+            'debug_code' => (app()->environment('local') || config('servilink.expose_otp')) ? $code : null,
         ]);
     }
 
