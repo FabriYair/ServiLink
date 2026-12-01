@@ -88,6 +88,7 @@ Route::middleware(['auth:sanctum', 'role:trabajador'])->prefix('provider')->grou
 // ---------- Administrador ----------
 Route::middleware(['auth:sanctum', 'role:administrador'])->prefix('admin')->group(function () {
     Route::get('dashboard', [Admin\ModerationController::class, 'dashboard']);
+    Route::get('users', [Admin\UserController::class, 'index']);
 
     Route::get('providers', [Admin\ProviderReviewController::class, 'index']);
     Route::get('providers/{profile}', [Admin\ProviderReviewController::class, 'show']);
