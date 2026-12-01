@@ -1,7 +1,7 @@
 /* ServiLink · Paso 24: panel de cliente conectado a la sesión real de Laravel.
  * Corrige la redirección errónea a registro-cliente.html de clientes reales.
  * Lee perfil y solicitudes desde Laravel. NO guarda cambios en localStorage.
- * Publicar y consultar propuestas están conectados a Laravel. Aceptar propuestas sigue pendiente.
+ * Publicar, consultar y aceptar propuestas están conectados a Laravel.
  */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `<article class="s-item"><span class="s-chip ok">${html(state)}</span><h3>${html(title)}</h3>${description && description !== title ? `<p>${html(description)}</p>` : ''}<p class="s-sub">${html([district, shortDate].filter(Boolean).join(' · '))}</p><div class="s-actions">${editLink}${viewButton}</div></article>`;
       }).join('');
     }
-    $('listaPropuestas').innerHTML = '<div class="s-empty">Pulsa «Ver propuestas» en una solicitud para consultar las ofertas reales recibidas desde Laravel. La contratación estará disponible en el siguiente módulo.</div>';
+    $('listaPropuestas').innerHTML = '<div class="s-empty">Pulsa «Ver propuestas» en una solicitud para consultar las ofertas reales recibidas desde Laravel.</div>';
   }
   function renderProvider(profile, user) {
     const target = $('estadoPostulacion');
@@ -144,10 +144,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Sustituye el aviso genérico que añade auth.js (pensado para paneles antiguos).
+  // Quita el aviso amarillo que añade auth.js (pensado para paneles antiguos).
   const notice = Array.from(document.querySelectorAll('[role="status"]'))
     .find(el => /datos locales de demostraci[oó]n/.test(el.textContent || ''));
-  if (notice) notice.textContent = 'Solicitudes y propuestas se consultan desde Laravel. La contratación se integrará después.';
+  if (notice) notice.remove();
 
   // Consultar propuestas de una solicitud de la sesión actual, sin revelar teléfonos privados.
   $('listaSolicitudes')?.addEventListener('click', async event => {
@@ -172,11 +172,15 @@ document.addEventListener('DOMContentLoaded', () => {
           const bio = profile.bio ? `<p class="s-muted">${html(profile.bio)}</p>` : '';
           const rating = profile.rating_count && profile.rating_avg != null
             ? `<p class="s-sub">Calificación: ${html(profile.rating_avg)} (${html(profile.rating_count)} reseñas)</p>` : '';
+          const boton = app.status === 'pendiente'
+            ? `<button type="button" class="s-btn sun" data-accept-app="${html(app.id)}">Aceptar propuesta</button>`
+            : '';
           return `<article class="s-item s-proposal-card"><h3>${html(fullName)}</h3>
             <span class="s-chip">${html(statusLabel(app.status))}</span>
             <p><strong>${price}</strong></p>${app.message ? `<p>${html(app.message)}</p>` : ''}
-            ${exp}${bio}${rating}</article>`;
-        }).join('') + '<p class="s-muted">La aceptación y contratación se conectarán en el siguiente paso.</p>';
+            ${exp}${bio}${rating}
+            <div class="s-actions">${boton}</div></article>`;
+        }).join('');
       }
     } catch (e) {
       panel.textContent = 'No se pudieron consultar las propuestas: ' + (e?.message || 'Error de Laravel');
@@ -185,6 +189,25 @@ document.addEventListener('DOMContentLoaded', () => {
       $('propuestas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
+
+  // Aceptar una propuesta: el API asigna la solicitud y rechaza las demás.
+  $('listaPropuestas')?.addEventListener('click', async event => {
+    const btn = event.target.closest('button[data-accept-app]');
+    if (!btn) return;
+    if (!confirm('¿Aceptar esta propuesta? Las demás propuestas de esta solicitud se rechazarán.')) return;
+    btn.disabled = true;
+    btn.textContent = 'Aceptando…';
+    try {
+      await api.acceptApplication(btn.dataset.acceptApp);
+      $('listaPropuestas').innerHTML = '<p class="s-muted">Propuesta aceptada. La solicitud quedó asignada.</p>';
+      loadPanel();
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Aceptar propuesta';
+      alert('No se pudo aceptar la propuesta: ' + (e?.message || 'Error de Laravel'));
+    }
+  });
+
   btnActualizar?.addEventListener('click', loadPanel);
   loadPanel();
 });
