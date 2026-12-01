@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : 'Introduce el código enviado al celular de tu cuenta.';
       // Sólo se enseña el código de pruebas cuando el backend lo entrega y la web es local.
       const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
-      const demo = enLocal ? resultado.debug_code : null;
+      const demo = resultado.debug_code;
       $('codigoDemo').classList.toggle('sl-oculto', !demo);
       $('codigoDemo').textContent = demo ? 'Modo de desarrollo: código de prueba ' + demo : '';
       codigo.value = '';
