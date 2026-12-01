@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Http;
 
 class AuthController extends Controller
 {
@@ -129,6 +130,9 @@ class AuthController extends Controller
             'code_hash' => Hash::make($codigo),
             'expires_at' => now()->addMinutes(5),
         ]);
+        if ($canal === 'sms') {
+            $this->enviarSms($destino, $codigo);
+        }
 
         // En producción debe enviarse el código realmente por SMS/correo.
         return response()->json([
@@ -234,6 +238,24 @@ class AuthController extends Controller
 
         return response()->noContent();
     }
+    private function enviarSms(string $numero, string $codigo): void
+    {
+        $sid = config('services.twilio.sid');
+        if (! $sid) {
+            return; // sin Twilio configurado no se envía nada
+        }
+
+        $telefono = str_starts_with($numero, '+') ? $numero : '+51'.$numero;
+
+        Http::asForm()
+            ->withBasicAuth($sid, config('services.twilio.token'))
+            ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
+                'To' => $telefono,
+                'From' => config('services.twilio.from'),
+                'Body' => "Tu código de ServiLink es {$codigo}. Vence en 5 minutos.",
+            ])
+            ->throw();
+    }
 
     /** Envía un código de 6 dígitos (pasos de verificación del registro). */
     public function sendCode(Request $request)
@@ -258,6 +280,9 @@ class AuthController extends Controller
             'code_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes(5),
         ]);
+        if ($data['channel'] === 'sms') {
+            $this->enviarSms($data['destination'], $code);
+        }
 
         // TODO producción: enviar por SMS (Twilio, etc.) o correo (Mail::to(...)).
         // En local devolvemos el código para poder probar sin proveedor.
