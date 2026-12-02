@@ -1,7 +1,7 @@
 /* ServiLink · Paso 22: registro REAL de clientes con Laravel.
    Endpoints: GET /districts; POST /auth/check-availability,
    /auth/send-code, /auth/verify-code, /auth/register/client.
-   No almacena contraseñas ni códigos SMS en localStorage.
+   No almacena contraseñas ni códigos de verificación en localStorage.
 */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
@@ -76,10 +76,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     return err?.message || 'No se pudo completar la operación. Comprueba la conexión con Laravel.';
   }
-  function localDevCode(data) {
-    const local = ['localhost','127.0.0.1'].includes(location.hostname);
-    $('codigoDesarrollo').textContent = local && data?.debug_code ? 'Código para pruebas locales: ' + data.debug_code : '';
-    $('codigoDesarrollo').classList.toggle('sl-oculto', !(local && data?.debug_code));
+ function localDevCode(data) {
+    const codigo = data?.debug_code;
+    $('codigoDesarrollo').textContent = codigo ? 'Código de prueba: ' + codigo : '';
+    $('codigoDesarrollo').classList.toggle('sl-oculto', !codigo);
   }
   async function loadDistricts() {
     if (!API) { setStatus('Falta servilink-api.js o config.js. Revisa los archivos del paso 16.', 'error'); return; }
