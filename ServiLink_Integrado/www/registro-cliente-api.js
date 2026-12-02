@@ -130,10 +130,10 @@ document.addEventListener('DOMContentLoaded', () => {
     busy = true;
     loading($('enviarCodigo'), true);
     try {
-      const reply = await API.sendCode({destination:d.phone,channel:'sms'});
-      codePhone = d.phone;
+      const reply = await API.sendCode({destination:d.email,channel:'email'});
+      codePhone = d.email;
       verifiedPhone = false;
-      $('textoCelular').textContent = 'Introduce el código correspondiente al número terminado en ' + d.phone.slice(-3) + '.';
+      $('textoCelular').textContent = 'Introduce el código de seis dígitos que enviamos a ' + d.email + '. Revisa también la carpeta de spam.';
       localDevCode(reply);
       $('codigo').value = '';
       setStep(2);
@@ -159,13 +159,13 @@ document.addEventListener('DOMContentLoaded', () => {
     showError('');
     const code = $('codigo').value.trim();
     if (!verifiedPhone && !/^\d{6}$/.test(code)) return showError('Introduce exactamente seis dígitos.');
-    if (codePhone !== values().phone) return showError('El número de celular cambió. Vuelve al paso anterior y solicita otro código.');
+    if (codePhone !== values().email) return showError('El correo cambió. Vuelve al paso anterior y solicita otro código.');
     busy = true;
     loading($('registrar'), true);
     try {
       if (!verifiedPhone) {
-        const verified = await API.verifyCode({destination:codePhone,channel:'sms',code});
-        if (!verified?.verified) throw new Error('No se pudo confirmar la verificación del celular.');
+        const verified = await API.verifyCode({destination:codePhone,channel:'email',code});
+        if (!verified?.verified) throw new Error('No se pudo confirmar la verificación del correo.');
         verifiedPhone = true;
       }
       await completeRegistration();
@@ -180,9 +180,9 @@ document.addEventListener('DOMContentLoaded', () => {
     loading($('reenviarCodigo'), true);
     showError('');
     try {
-      const phone = values().phone;
-      const reply = await API.sendCode({destination:phone,channel:'sms'});
-      codePhone = phone;
+      const email = values().email;
+      const reply = await API.sendCode({destination:email,channel:'email'});
+      codePhone = email;
       verifiedPhone = false;
       $('codigo').value = '';
       localDevCode(reply);
