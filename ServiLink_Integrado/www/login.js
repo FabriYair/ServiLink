@@ -47,9 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const resultado = await ServiLinkAPI.startLogin(login, clave.value);
       if (!Number.isInteger(Number(resultado.challenge))) throw new Error('El servidor no entregó un desafío válido.');
       challenge = resultado.challenge;
-      $('canalTexto').textContent = resultado.channel === 'email'
-        ? 'Introduce el código enviado al correo de tu cuenta.'
-        : 'Introduce el código enviado al celular de tu cuenta.';
+      $('canalTexto').textContent = 'Introduce el código enviado al correo de tu cuenta. Revisa también la carpeta de spam.';
       // Sólo se enseña el código de pruebas cuando el backend lo entrega y la web es local.
       const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
       const demo = enLocal ? resultado.debug_code : null;
