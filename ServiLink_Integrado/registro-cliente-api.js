@@ -1,7 +1,7 @@
 /* ServiLink · Paso 22: registro REAL de clientes con Laravel.
    Endpoints: GET /districts; POST /auth/check-availability,
    /auth/send-code, /auth/verify-code, /auth/register/client.
-   No almacena contraseñas ni códigos SMS en localStorage.
+   No almacena contraseñas ni códigos de verificación en localStorage.
 */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
