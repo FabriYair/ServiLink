@@ -39,10 +39,5 @@ return [
         'from_email' => env('MAIL_FROM_ADDRESS'),
         'from_name' => env('MAIL_FROM_NAME', 'ServiLink'),
     ],
-    'twilio' => [
-        'sid' => env('TWILIO_SID'),
-        'token' => env('TWILIO_TOKEN'),
-        'from' => env('TWILIO_FROM'),
-    ],
 
 ];
