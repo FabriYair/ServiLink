@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
-    /** Revisa que DNI, celular y correo estén libres, antes de pedir el código SMS. */
+    /** Revisa que DNI, celular y correo estén libres, antes de pedir el código por correo. */
     public function checkAvailability(Request $request)
     {
         $request->validate([
@@ -30,7 +30,7 @@ class AuthController extends Controller
         return response()->json(['available' => true]);
     }
 
-    /** Registro de cliente (registro-cliente.html). Exige el celular verificado con código SMS. */
+    /** Registro de cliente (registro-cliente.html). Exige el correo verificado con el código enviado por email. */
     public function registerClient(Request $request)
     {
         $data = $request->validate([
