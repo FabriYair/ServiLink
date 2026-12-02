@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -44,19 +45,19 @@ class AuthController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $verified = VerificationCode::where('destination', $data['phone'])
-            ->where('channel', 'sms')
+        $verified = VerificationCode::where('destination', $data['email'])
+            ->where('channel', 'email')
             ->whereNull('user_id')
             ->whereNotNull('used_at')
             ->where('used_at', '>', now()->subMinutes(30))
             ->exists();
 
         if (! $verified) {
-            throw ValidationException::withMessages(['phone' => 'Primero verifica tu celular con el código SMS.']);
+            throw ValidationException::withMessages(['email' => 'Primero verifica tu correo con el código que te enviamos.']);
         }
 
         $user = new User($data + ['status' => 'activo']);
-        $user->phone_verified_at = now();
+        $user->email_verified_at = now();
         $user->save();
         $user->assignRole(Role::CLIENTE);
 
@@ -130,11 +131,10 @@ class AuthController extends Controller
             'code_hash' => Hash::make($codigo),
             'expires_at' => now()->addMinutes(5),
         ]);
-        if ($canal === 'sms') {
-            $this->enviarSms($destino, $codigo);
-        }
+        // El código siempre se entrega al correo de la cuenta (el canal solo indica
+        // con qué identificador se inició sesión: DNI o correo).
+        $this->enviarCorreo($usuario->email, $codigo);
 
-        // En producción debe enviarse el código realmente por SMS/correo.
         return response()->json([
             'challenge' => $desafio->id,
             'role' => $rolPrincipal,
@@ -238,23 +238,34 @@ class AuthController extends Controller
 
         return response()->noContent();
     }
-    private function enviarSms(string $numero, string $codigo): void
+    /** Envía el código por correo usando la API HTTP de Brevo. */
+    private function enviarCorreo(string $correo, string $codigo): void
     {
-        $sid = config('services.twilio.sid');
-        if (! $sid) {
-            return; // sin Twilio configurado no se envía nada
+        $key = config('services.brevo.key');
+        $from = config('services.brevo.from_email');
+        if (! $key || ! $from) {
+            return; // sin Brevo configurado no se envía nada (útil con EXPOSE_OTP_DEMO)
         }
 
-        $telefono = str_starts_with($numero, '+') ? $numero : '+51'.$numero;
-
-        Http::asForm()
-            ->withBasicAuth($sid, config('services.twilio.token'))
-            ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
-                'To' => $telefono,
-                'From' => config('services.twilio.from'),
-                'Body' => "Tu código de ServiLink es {$codigo}. Vence en 5 minutos.",
-            ])
-            ->throw();
+        try {
+            Http::timeout(15)
+                ->withHeaders(['api-key' => $key, 'accept' => 'application/json'])
+                ->post('https://api.brevo.com/v3/smtp/email', [
+                    'sender' => ['name' => config('services.brevo.from_name'), 'email' => $from],
+                    'to' => [['email' => $correo]],
+                    'subject' => "Tu código de ServiLink: {$codigo}",
+                    'textContent' => "Tu código de verificación de ServiLink es {$codigo}. Vence en 5 minutos. Si no lo solicitaste, ignora este mensaje.",
+                    'htmlContent' => '<div style="font-family:Arial,sans-serif;max-width:420px">'
+                        .'<h2 style="color:#0b4f5c">ServiLink</h2>'
+                        .'<p>Tu código de verificación es:</p>'
+                        ."<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">{$codigo}</p>"
+                        .'<p>Vence en 5 minutos. Si no lo solicitaste, ignora este mensaje.</p></div>',
+                ])
+                ->throw();
+        } catch (\Throwable $e) {
+            Log::error('Brevo: no se pudo enviar el código: '.$e->getMessage());
+            abort(502, 'No se pudo enviar el correo con el código. Inténtalo de nuevo en unos minutos.');
+        }
     }
 
     /** Envía un código de 6 dígitos (pasos de verificación del registro). */
@@ -264,6 +275,9 @@ class AuthController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'channel' => ['required', Rule::in(['sms', 'email'])],
         ]);
+        if ($data['channel'] === 'email') {
+            $request->validate(['destination' => ['email']]);
+        }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
@@ -280,12 +294,11 @@ class AuthController extends Controller
             'code_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes(5),
         ]);
-        if ($data['channel'] === 'sms') {
-            $this->enviarSms($data['destination'], $code);
+        if ($data['channel'] === 'email') {
+            $this->enviarCorreo($data['destination'], $code);
         }
 
-        // TODO producción: enviar por SMS (Twilio, etc.) o correo (Mail::to(...)).
-        // En local devolvemos el código para poder probar sin proveedor.
+        // Con EXPOSE_OTP_DEMO=true (o en local) se devuelve el código para pruebas.
         return response()->json([
             'message' => 'Código enviado.',
             'debug_code' => (app()->environment('local') || config('servilink.expose_otp')) ? $code : null,
